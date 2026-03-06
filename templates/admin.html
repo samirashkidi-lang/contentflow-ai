@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin - {{ business }}</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<nav class="navbar">
+  <a href="/" class="logo">{{ business }} — Admin</a>
+  <div><a href="/logout" style="color:#ef4444;">Logout</a></div>
+</nav>
+<div class="container" style="margin-top:2rem;">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:2rem;">
+    <h1>Admin Dashboard</h1>
+    <button onclick="runAcquisition()" class="btn btn-primary" id="acqBtn">Run Client Acquisition Now</button>
+  </div>
+
+  <div class="stats">
+    <div class="stat-card">
+      <div class="number">{{ users|length }}</div>
+      <div class="label">Total Clients</div>
+    </div>
+    <div class="stat-card">
+      <div class="number">${{ revenue }}</div>
+      <div class="label">Monthly Revenue</div>
+    </div>
+    <div class="stat-card">
+      <div class="number">{{ jobs|selectattr('status','equalto','done')|list|length }}</div>
+      <div class="label">Jobs Completed</div>
+    </div>
+    <div class="stat-card">
+      <div class="number">{{ leads|length }}</div>
+      <div class="label">Leads in Pipeline</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Clients</h2>
+    <table>
+      <thead><tr><th>Name</th><th>Email</th><th>Plan</th><th>Joined</th><th>Status</th></tr></thead>
+      <tbody>
+      {% for user in users %}
+      <tr>
+        <td>{{ user.name }}</td>
+        <td>{{ user.email }}</td>
+        <td>{{ user.plan.title() }}</td>
+        <td>{{ user.created_at.strftime('%b %d, %Y') }}</td>
+        <td><span class="badge-status {% if user.is_active %}badge-done{% else %}badge-failed{% endif %}">{% if user.is_active %}Active{% else %}Inactive{% endif %}</span></td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>Recent Jobs</h2>
+    <table>
+      <thead><tr><th>Type</th><th>Topic</th><th>Status</th><th>Date</th></tr></thead>
+      <tbody>
+      {% for job in jobs %}
+      <tr>
+        <td>{{ job.job_type.title() }}</td>
+        <td>{{ job.topic[:60] }}</td>
+        <td><span class="badge-status badge-{{ job.status }}">{{ job.status.title() }}</span></td>
+        <td>{{ job.created_at.strftime('%b %d, %Y') }}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>Outreach Leads</h2>
+    <table>
+      <thead><tr><th>Email</th><th>Business</th><th>Status</th><th>Emails Sent</th></tr></thead>
+      <tbody>
+      {% for lead in leads %}
+      <tr>
+        <td>{{ lead.email }}</td>
+        <td>{{ lead.business or '—' }}</td>
+        <td><span class="badge-status badge-{{ 'done' if lead.status == 'converted' else 'pending' if lead.status == 'new' else 'running' }}">{{ lead.status.title() }}</span></td>
+        <td>{{ lead.email_count }}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+<script>
+async function runAcquisition() {
+  const btn = document.getElementById('acqBtn');
+  btn.textContent = 'Running... (this takes a few minutes)';
+  btn.disabled = true;
+  try {
+    const res = await fetch('/admin/run-acquisition', {method: 'POST'});
+    const data = await res.json();
+    btn.textContent = `Done! Sent ${data.results.emails_sent} emails`;
+    btn.style.background = '#22c55e';
+  } catch(e) {
+    btn.textContent = 'Error - try again';
+    btn.disabled = false;
+  }
+}
+</script>
+</body>
+</html>

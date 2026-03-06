@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard - {{ business }}</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<nav class="navbar">
+  <a href="/" class="logo">{{ business }}</a>
+  <div>
+    <span style="color:#64748b;font-size:0.9rem;">{{ user.name }} | {{ plan.name }} Plan</span>
+    <a href="/logout" style="margin-left:1.5rem;color:#ef4444;">Logout</a>
+  </div>
+</nav>
+
+<div class="container" style="margin-top:2rem;">
+  <h1 style="margin-bottom:0.3rem;">Welcome, {{ user.name }}</h1>
+  <p style="color:#64748b;margin-bottom:2rem;">Your <strong>{{ plan.name }} Plan</strong> — ${{ plan.price }}/month</p>
+
+  <div class="stats">
+    <div class="stat-card">
+      <div class="number">{{ jobs|selectattr('status','equalto','done')|list|length }}</div>
+      <div class="label">Completed Jobs</div>
+    </div>
+    <div class="stat-card">
+      <div class="number">{{ jobs|selectattr('status','in',['pending','running'])|list|length }}</div>
+      <div class="label">In Progress</div>
+    </div>
+    <div class="stat-card">
+      <div class="number">{{ plan.blogs_per_month }}</div>
+      <div class="label">Blogs/Month</div>
+    </div>
+    {% if plan.social_posts > 0 %}
+    <div class="stat-card">
+      <div class="number">{{ plan.social_posts }}</div>
+      <div class="label">Social Posts/Month</div>
+    </div>
+    {% endif %}
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;flex-wrap:wrap;">
+    <div class="card">
+      <h2>Request New Content</h2>
+      <form method="POST" action="/dashboard/request">
+        <div class="form-group">
+          <label>Content Type</label>
+          <select name="job_type">
+            <option value="blog">Blog Post</option>
+            <option value="social">Social Media Posts</option>
+            {% if plan.seo_reports > 0 %}<option value="seo">SEO Analysis</option>{% endif %}
+            {% if plan.name == 'Agency' %}<option value="research">Market Research Report</option>{% endif %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Topic / Website URL</label>
+          <input type="text" name="topic" placeholder="e.g. 10 tips for better sleep" required>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Submit Request</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <h2>Support Chat</h2>
+      <div class="chat-box" id="chatBox">
+        <div class="chat-msg bot">Hi {{ user.name }}! How can I help you today?</div>
+      </div>
+      <div style="display:flex;gap:0.5rem;">
+        <input type="text" id="chatInput" placeholder="Ask anything..." style="flex:1;padding:0.7rem;border:1.5px solid #e2e8f0;border-radius:8px;outline:none;">
+        <button onclick="sendMessage()" class="btn btn-primary">Send</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:1.5rem;">
+    <h2>Your Content Jobs</h2>
+    {% if jobs %}
+    <table>
+      <thead><tr><th>Type</th><th>Topic</th><th>Status</th><th>Date</th><th>Action</th></tr></thead>
+      <tbody>
+      {% for job in jobs %}
+      <tr>
+        <td>{{ job.job_type.title() }}</td>
+        <td>{{ job.topic[:50] }}{% if job.topic|length > 50 %}...{% endif %}</td>
+        <td><span class="badge-status badge-{{ job.status }}">{{ job.status.title() }}</span></td>
+        <td>{{ job.created_at.strftime('%b %d, %Y') }}</td>
+        <td>{% if job.status == 'done' %}<a href="/job/{{ job.id }}" class="btn btn-secondary" style="padding:0.3rem 0.8rem;font-size:0.85rem;">View</a>{% else %}—{% endif %}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p style="color:#94a3b8;text-align:center;padding:2rem;">No jobs yet. Submit your first request above!</p>
+    {% endif %}
+  </div>
+</div>
+
+<script>
+async function sendMessage() {
+  const input = document.getElementById('chatInput');
+  const chatBox = document.getElementById('chatBox');
+  const msg = input.value.trim();
+  if (!msg) return;
+  chatBox.innerHTML += `<div class="chat-msg user">${msg}</div>`;
+  input.value = '';
+  chatBox.scrollTop = chatBox.scrollHeight;
+  const form = new FormData();
+  form.append('message', msg);
+  const res = await fetch('/support', { method: 'POST', body: form });
+  const data = await res.json();
+  chatBox.innerHTML += `<div class="chat-msg bot">${data.reply}</div>`;
+  chatBox.scrollTop = chatBox.scrollHeight;
+}
+document.getElementById('chatInput').addEventListener('keypress', e => { if (e.key === 'Enter') sendMessage(); });
+</script>
+</body>
+</html>

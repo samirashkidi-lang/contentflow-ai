@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sign Up - {{ business }}</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<nav class="navbar">
+  <a href="/" class="logo">{{ business }}</a>
+  <div><a href="/login">Already have an account? Login</a></div>
+</nav>
+<div style="max-width:480px;margin:3rem auto;padding:0 1rem;">
+  <div class="card">
+    <h2 style="margin-bottom:0.3rem;">Create your account</h2>
+    <p style="color:#64748b;margin-bottom:1.5rem;font-size:0.9rem;">Start getting AI content today</p>
+    {% if error %}<div class="alert alert-error">{{ error }}</div>{% endif %}
+    <form method="POST" action="/signup">
+      <div class="form-group">
+        <label>Full Name</label>
+        <input type="text" name="name" placeholder="John Smith" required>
+      </div>
+      <div class="form-group">
+        <label>Email</label>
+        <input type="email" name="email" placeholder="you@example.com" required>
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" name="password" placeholder="Min 8 characters" required minlength="8">
+      </div>
+      <div class="form-group">
+        <label>Choose Plan</label>
+        <select name="plan">
+          <option value="starter">Starter - $99/mo (8 blog posts)</option>
+          <option value="growth" selected>Growth - $299/mo (blogs + social + SEO)</option>
+          <option value="agency">Agency - $599/mo (full content machine)</option>
+        </select>
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%;padding:0.8rem;">Create Account</button>
+    </form>
+  </div>
+</div>
+</body>
+</html>
